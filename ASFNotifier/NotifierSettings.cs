@@ -60,7 +60,7 @@ internal sealed class NotifierSettings {
 
 			if (matrix.TryGetMember(nameof(CommandRoomId), out _)) {
 				commandRoomId = ReadString(matrix, nameof(CommandRoomId));
-				commandRoomIdInvalid = (commandRoomId == null) || !commandRoomId.StartsWith('!');
+				commandRoomIdInvalid = (commandRoomId == null) || !commandRoomId.StartsWith('!', StringComparison.Ordinal);
 
 				if (commandRoomIdInvalid) {
 					commandRoomId = null;
@@ -120,7 +120,7 @@ internal sealed class NotifierSettings {
 			}
 		}
 
-		if ((roomId != null) && !roomId.StartsWith('!')) {
+		if ((roomId != null) && !roomId.StartsWith('!', StringComparison.Ordinal)) {
 			reason = Append(reason, "invalid Matrix.RoomId (expected a room ID starting with '!', room aliases are not supported)");
 		}
 

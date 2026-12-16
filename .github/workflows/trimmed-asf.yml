@@ -14,7 +14,7 @@ on:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   DOTNET_NOLOGO: true
-  DOTNET_SDK_VERSION: 10.0
+  DOTNET_SDK_VERSION: 11.0
 
 permissions:
   contents: read
@@ -87,7 +87,7 @@ jobs:
 
         for dir in asf/*/; do
             echo "== ${dir}"
-            dotnet tools/TrimCheck/bin/Release/net10.0/TrimCheck.dll "$dir" out/plugin/ASFNotifier.dll
+            dotnet tools/TrimCheck/bin/Release/net11.0/TrimCheck.dll "$dir" out/plugin/ASFNotifier.dll
         done
 
     - name: Smoke test in the trimmed linux-x64 build

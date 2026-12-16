@@ -14,7 +14,7 @@ internal enum NotifyTestAction : byte {
 	Send
 }
 
-// Pure decision for !notifytest; ASF types end in the adapter, which turns EAccess into one bool
+// Pure decision for !notifytest; ASF types end in the adapter, which turns EBotUserAccess into one bool
 internal readonly record struct NotifyTestDecision(NotifyTestAction Action, int WaitSeconds = 0) {
 	internal const string CommandName = "notifytest";
 	internal static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(10);

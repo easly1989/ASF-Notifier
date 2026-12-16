@@ -56,7 +56,7 @@ internal sealed class CommandListener : IDisposable {
 	private readonly ICommandHost Host;
 	private readonly Dictionary<string, long> RefusedLogged = new(StringComparer.Ordinal);
 	private readonly string RoomId;
-	private readonly Dictionary<string, Queue<long>> SenderSlots = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, List<long>> SenderSlots = new(StringComparer.Ordinal);
 	private readonly CancellationTokenSource Stop = new();
 	private readonly IReadOnlyDictionary<string, CommandAccess> Users;
 
@@ -458,20 +458,20 @@ internal sealed class CommandListener : IDisposable {
 	private bool TakeSenderSlot(string sender) {
 		long now = Clock.GetTimestamp();
 
-		if (!SenderSlots.TryGetValue(sender, out Queue<long>? slots)) {
-			slots = new Queue<long>();
+		if (!SenderSlots.TryGetValue(sender, out List<long>? slots)) {
+			slots = new List<long>();
 			SenderSlots[sender] = slots;
 		}
 
-		while ((slots.Count > 0) && (Clock.GetElapsedTime(slots.Peek(), now) >= SenderWindow)) {
-			slots.Dequeue();
+		while ((slots.Count > 0) && (Clock.GetElapsedTime(slots[0], now) >= SenderWindow)) {
+			slots.RemoveAt(0);
 		}
 
 		if (slots.Count >= SenderLimit) {
 			return false;
 		}
 
-		slots.Enqueue(now);
+		slots.Add(now);
 
 		return true;
 	}

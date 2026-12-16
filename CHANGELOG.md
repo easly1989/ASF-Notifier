@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Breaking: ASF 6 is no longer supported. The plugin is built against ASF 7.0.0.12 and the .NET 11 SDK; its callbacks take the `CancellationToken` ASF 7 passes, and `!notifytest` access checks use `EBotUserAccess`.
+
 ## 1.2.0.0
 
 - Settings can be kept in `config/plugins/ASFNotifier.json` (ASF-PluginConfig storage standard v1, `formatVersion: 1`). A scope in the file replaces the legacy `ASFNotifier` key of `ASF.json` or of the bot config whole; errors log and fall back to the legacy keys, and a legacy key that is ignored logs a warning.

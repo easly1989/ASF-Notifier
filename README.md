@@ -76,9 +76,9 @@ Everything below explains each step and the options.
 
 ## Requirements
 
-- ArchiSteamFarm, built and tested against 6.3.10.6. The OS-specific builds and the Docker image
-  include the .NET 10 runtime, so there is nothing else to install; the `generic` build needs the
-  ASP.NET Core 10 runtime installed, as ASF itself does.
+- ArchiSteamFarm 7.0.0.12 or later (ASF 6 is no longer supported). The OS-specific builds and the Docker image
+  include the .NET 11 runtime, so there is nothing else to install; the `generic` build needs the
+  ASP.NET Core 11 runtime installed, as ASF itself does.
 - A Matrix homeserver, a dedicated bot user and an unencrypted room (see [Matrix setup](#matrix-setup)).
 
 ## Install
