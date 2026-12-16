@@ -132,7 +132,11 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		}
 
 		try {
-			return await NotifyTest.HandleAsync(bot.BotName, args.Length > 0 ? args[0] : null, IsMasterOrHigher(access), CancellationToken.None).ConfigureAwait(false);
+			return await NotifyTest.HandleAsync(bot.BotName, args.Length > 0 ? args[0] : null, IsMasterOrHigher(access), cancellationToken).ConfigureAwait(false);
+		} catch (OperationCanceledException) {
+			// ASF gave up on the command
+
+			return null;
 		} catch (Exception e) {
 			ASF.ArchiLogger.LogGenericException(e, nameof(ASFNotifier));
 
