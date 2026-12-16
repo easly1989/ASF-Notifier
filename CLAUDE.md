@@ -8,16 +8,16 @@ order lives in `docs/PLAN.md` and the GitHub issues.
 
 Mirrors JustArchiNET's `ASF-PluginTemplate`:
 
-- `ArchiSteamFarm/`: git submodule pinned to the ASF release tag we build against (6.3.10.6).
+- `ArchiSteamFarm/`: git submodule pinned to the ASF release tag we build against (7.0.0.12).
 - `ASFNotifier/`: the plugin project. Assembly and plugin name `ASFNotifier`.
 - `ASFNotifier.Tests/`: MSTest unit tests (the framework ASF's own tests use).
 - `ASFNotifier.slnx`: solution with ASF, the plugin and the tests.
 - `Directory.Build.props` / `Directory.Packages.props`: import ASF's, so the target framework
-  (`net10.0`) and package versions come from the submodule. The plugin `<Version>` lives here.
+  (`net11.0`) and package versions come from the submodule. The plugin `<Version>` lives here.
 
 ## Commands
 
-Requires the .NET 10 SDK. Clone with submodules: `git clone --recursive` (or
+Requires the .NET 11 SDK. Clone with submodules: `git clone --recursive` (or
 `git submodule update --init` afterwards).
 
 - Build: `dotnet build -c Release`
