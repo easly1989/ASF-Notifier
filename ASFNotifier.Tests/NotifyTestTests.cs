@@ -25,11 +25,11 @@ internal sealed class NotifyTestTests {
 
 	[TestMethod]
 	internal void AccessDecisionIsMasterOrHigher() {
-		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EAccess.None));
-		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EAccess.FamilySharing));
-		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EAccess.Operator));
-		Assert.IsTrue(ASFNotifier.IsMasterOrHigher(EAccess.Master));
-		Assert.IsTrue(ASFNotifier.IsMasterOrHigher(EAccess.Owner));
+		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EBotUserAccess.None));
+		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EBotUserAccess.FamilySharing));
+		Assert.IsFalse(ASFNotifier.IsMasterOrHigher(EBotUserAccess.Operator));
+		Assert.IsTrue(ASFNotifier.IsMasterOrHigher(EBotUserAccess.Master));
+		Assert.IsTrue(ASFNotifier.IsMasterOrHigher(EBotUserAccess.Owner));
 	}
 
 	[TestMethod]

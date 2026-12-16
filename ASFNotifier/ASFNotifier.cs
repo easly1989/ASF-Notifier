@@ -19,7 +19,7 @@ namespace ASFNotifier;
 // ASF exports every IPlugin type by convention, no [Export] attribute needed
 #pragma warning disable CA1812 // ASF uses this class during runtime
 [UsedImplicitly]
-internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand2, IBotConnection, IBotModules, ICommandHost, IDisposable, IGitHubPluginUpdates, IWatcherHost {
+internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand, IBotConnection, IBotModules, ICommandHost, IDisposable, IGitHubPluginUpdates, IWatcherHost {
 	// Spec section 9.1: the /sync position, so a restart replays no command
 	private const string SyncTokenKey = "ASFNotifier.SyncToken";
 
@@ -45,7 +45,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 
 	private bool IsShuttingDown => Volatile.Read(ref ShutdownRequested) != 0;
 
-	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null) {
+	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancellationToken = default) {
 		try {
 			// A repeated init must not leave the previous queue, tap and handlers behind
 			AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
@@ -105,25 +105,25 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		Tap?.Dispose();
 	}
 
-	public Task OnBotFarmingFinished(Bot bot, bool farmedSomething) {
+	public Task OnBotFarmingFinished(Bot bot, bool farmedSomething, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		return EmitFarming(FarmingSource.OnFinished(bot.BotName, farmedSomething, Clock.System.GetUtcNow()));
 	}
 
-	public Task OnBotFarmingStarted(Bot bot) {
+	public Task OnBotFarmingStarted(Bot bot, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		return EmitFarming(FarmingSource.OnStarted(bot.BotName, Clock.System.GetUtcNow()));
 	}
 
-	public Task OnBotFarmingStopped(Bot bot) {
+	public Task OnBotFarmingStopped(Bot bot, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		return EmitFarming(FarmingSource.OnStopped(bot.BotName, Clock.System.GetUtcNow()));
 	}
 
-	public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
+	public async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamID = 0, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 		ArgumentNullException.ThrowIfNull(args);
 
@@ -140,7 +140,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		}
 	}
 
-	public Task OnBotDestroy(Bot bot) {
+	public Task OnBotDestroy(Bot bot, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		try {
@@ -154,7 +154,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 	}
 
 	// Runs before ASF decides whether to reconnect: classify, enqueue, return
-	public Task OnBotDisconnected(Bot bot, EResult reason) {
+	public Task OnBotDisconnected(Bot bot, EResult reason, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		try {
@@ -178,10 +178,10 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		return Task.CompletedTask;
 	}
 
-	public Task OnBotInit(Bot bot) => Task.CompletedTask;
+	public Task OnBotInit(Bot bot, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
 	// ASF calls this at bot creation and whenever the bot config file changes
-	public Task OnBotInitModules(Bot bot, IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null) {
+	public Task OnBotInitModules(Bot bot, IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		try {
@@ -193,7 +193,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		return Task.CompletedTask;
 	}
 
-	public Task OnBotLoggedOn(Bot bot) {
+	public Task OnBotLoggedOn(Bot bot, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		try {
@@ -205,13 +205,13 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		return Task.CompletedTask;
 	}
 
-	public Task OnLoaded() {
+	public Task OnLoaded(CancellationToken cancellationToken = default) {
 		ASF.ArchiLogger.LogGenericInfo($"{Name} {Version} loaded");
 
 		return Task.CompletedTask;
 	}
 
-	internal static bool IsMasterOrHigher(EAccess access) => access >= EAccess.Master;
+	internal static bool IsMasterOrHigher(EBotUserAccess access) => access >= EBotUserAccess.Master;
 
 	// Spec section 9.1: the adapter between the command listener (on its own background task) and ASF
 	string? ICommandHost.CommandPrefix => ASF.GlobalConfig != null ? ASF.GlobalConfig.CommandPrefix : GlobalConfig.DefaultCommandPrefix;
@@ -226,11 +226,11 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 			return new CommandRun(false, null);
 		}
 
-		EAccess level = access switch {
-			CommandAccess.FamilySharing => EAccess.FamilySharing,
-			CommandAccess.Operator => EAccess.Operator,
-			CommandAccess.Master => EAccess.Master,
-			_ => EAccess.None
+		EBotUserAccess level = access switch {
+			CommandAccess.FamilySharing => EBotUserAccess.FamilySharing,
+			CommandAccess.Operator => EBotUserAccess.Operator,
+			CommandAccess.Master => EBotUserAccess.Master,
+			_ => EBotUserAccess.None
 		};
 
 		string? response = await bot.Commands.Response(level, command).ConfigureAwait(false);
@@ -337,7 +337,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 		return first;
 	}
 
-	private static string? RequiredInputOf(Bot bot) => bot.RequiredInput == ASF.EUserInputType.None ? null : bot.RequiredInput.ToString();
+	private static string? RequiredInputOf(Bot bot) => bot.RequiredInput == EUserInputType.None ? null : bot.RequiredInput.ToString();
 
 	// Spec section 9.1: off unless the environment allows at least one Matrix user
 	private void StartCommands(NotifierSettings settings, string homeserver, string roomId, string accessToken) {

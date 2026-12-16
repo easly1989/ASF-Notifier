@@ -24,10 +24,10 @@ internal sealed class RateLimiter(Clock clock) {
 
 	// When each AsfError slot of the rolling hour was taken: those slots count in Slots too, but at most
 	// AsfErrorHourlyCap of them, so an error storm never takes the slots the other events need (spec section 5.6)
-	private readonly Queue<long> AsfErrorSlots = new();
+	private readonly List<long> AsfErrorSlots = new();
 
-	// When each slot of the rolling hour was taken, oldest first
-	private readonly Queue<long> Slots = new();
+	// When each slot of the rolling hour was taken, oldest first. These are Lists, not Queues: the trimmed ASF has no Queue.Peek or TryPeek
+	private readonly List<long> Slots = new();
 
 	private int SuppressedCount;
 
@@ -75,7 +75,7 @@ internal sealed class RateLimiter(Clock clock) {
 			LastSent[key] = now;
 
 			if (notification.Kind == NotificationKind.AsfError) {
-				AsfErrorSlots.Enqueue(now);
+				AsfErrorSlots.Add(now);
 			}
 
 			if (notification.BotName is { } name) {
@@ -96,16 +96,16 @@ internal sealed class RateLimiter(Clock clock) {
 	}
 
 	// Under Lock: a slot frees exactly CapWindow after it was taken
-	private void Expire(Queue<long> slots, long now) {
-		while ((slots.Count > 0) && (clock.GetElapsedTime(slots.Peek(), now) >= CapWindow)) {
-			slots.Dequeue();
+	private void Expire(List<long> slots, long now) {
+		while ((slots.Count > 0) && (clock.GetElapsedTime(slots[0], now) >= CapWindow)) {
+			slots.RemoveAt(0);
 		}
 	}
 
 	// Under Lock
 	private void TakeSlot(long now) {
 		if (Slots.Count < HourlyCap) {
-			Slots.Enqueue(now);
+			Slots.Add(now);
 		}
 	}
 }

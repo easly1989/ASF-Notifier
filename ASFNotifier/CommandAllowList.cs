@@ -42,7 +42,7 @@ internal static class CommandAllowList {
 			string where = $"{EnvironmentVariable} entry {i + 1}";
 
 			// A localpart may contain '=', a level never does
-			int separator = entry.LastIndexOf('=');
+			int separator = entry.LastIndexOf('=', StringComparison.Ordinal);
 			string userId = separator > 0 ? entry[..separator].Trim() : "";
 			string level = separator > 0 ? entry[(separator + 1)..].Trim() : "";
 
@@ -80,7 +80,7 @@ internal static class CommandAllowList {
 	private static bool IsUserId(string text) {
 		int colon = text.IndexOf(':', StringComparison.Ordinal);
 
-		return (text.Length <= MaxUserIdLength) && text.StartsWith('@') && (colon > 1) && (colon < (text.Length - 1)) && !text.Any(static c => char.IsWhiteSpace(c) || char.IsControl(c));
+		return (text.Length <= MaxUserIdLength) && text.StartsWith('@', StringComparison.Ordinal) && (colon > 1) && (colon < (text.Length - 1)) && !text.Any(static c => char.IsWhiteSpace(c) || char.IsControl(c));
 	}
 
 	private static CommandAccess? ParseLevel(string level) {

@@ -151,7 +151,7 @@ internal sealed class MatrixSyncClient : IDisposable {
 			return result;
 		}
 
-		return ReadString(root, "user_id") is { Length: > 1 } userId && userId.StartsWith('@') ? result with { UserId = userId } : new SyncResult(SyncOutcome.Transient, "invalid whoami response");
+		return ReadString(root, "user_id") is { Length: > 1 } userId && userId.StartsWith('@', StringComparison.Ordinal) ? result with { UserId = userId } : new SyncResult(SyncOutcome.Transient, "invalid whoami response");
 	}
 
 	private static JsonElement? Member(JsonElement? element, string name) => element is { ValueKind: JsonValueKind.Object } value && value.TryGetMember(name, out JsonElement member) ? member : null;

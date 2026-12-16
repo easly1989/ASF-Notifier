@@ -73,7 +73,7 @@ internal static class CommandParser {
 				continue;
 			}
 
-			int open = formattedBody.IndexOf('>', end);
+			int open = formattedBody.IndexOf('>', end, StringComparison.Ordinal);
 			int close = open < 0 ? -1 : formattedBody.IndexOf("</a>", open, StringComparison.OrdinalIgnoreCase);
 
 			return close < 0 ? null : HtmlText(formattedBody[(open + 1)..close]).Trim();
@@ -93,7 +93,7 @@ internal static class CommandParser {
 
 		string rest = text[mention.Length..];
 
-		if (rest.StartsWith(':') || rest.StartsWith(',')) {
+		if (rest.StartsWith(':', StringComparison.Ordinal) || rest.StartsWith(',', StringComparison.Ordinal)) {
 			rest = rest[1..];
 		}
 
