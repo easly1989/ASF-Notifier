@@ -131,7 +131,7 @@ for _ in $(seq 1 60); do
 done
 
 "$python" - "$work/matrix.jsonl" "$token" <<'EOF' || fail "the fake homeserver did not get the expected messages"
-import json, sys
+import json, re, sys
 
 records = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8")]
 assert len(records) == 2, f"expected two requests, got {len(records)}"
@@ -151,7 +151,7 @@ print("OK: fake homeserver got m.notice:", test[0]["body"])
 # ASF answers in its own language; the bot name and the version are the same in all of them
 assert len(reply) == 1, reply
 assert reply[0]["m.relates_to"]["m.in_reply_to"]["event_id"] == "$smoke-command", reply
-assert reply[0]["body"].startswith("<smoke> ") and "6." in reply[0]["body"], reply
+assert reply[0]["body"].startswith("<smoke> ") and re.search(r"\d+\.\d+\.\d+\.\d+", reply[0]["body"]), reply
 print("OK: fake homeserver got the command reply:", reply[0]["body"])
 EOF
 
