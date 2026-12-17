@@ -60,7 +60,7 @@ internal sealed class ASFNotifier : IASF, IBot, IBotCardsFarmerInfo, IBotCommand
 			HoldTimer?.Dispose();
 			HoldTimer = null;
 
-			NotifierSettings settings = NotifierSettings.Parse(SettingsFile.Resolve(SettingsFile.DefaultPath, additionalConfigProperties, null, new AsfLog(), out bool fromFile), Environment.GetEnvironmentVariable(NotifierSettings.EnvironmentTokenVariable), new AsfLog(), fromFile);
+			NotifierSettings settings = NotifierSettings.Parse(SettingsFile.Resolve(SettingsFile.DefaultPath, additionalConfigProperties, null, new AsfLog(), out _), Environment.GetEnvironmentVariable(NotifierSettings.EnvironmentTokenVariable), new AsfLog());
 			MatrixChannel? channel = null;
 
 			if (settings is { IsConfigured: true, HomeserverUrl: { } homeserver, RoomId: { } roomId, AccessToken: { } token }) {

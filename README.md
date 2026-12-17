@@ -64,11 +64,12 @@ using ASF's own config files.
    its **contents** into `plugins/ASFNotifier/` (Docker: the mounted `plugins` directory).
 2. On your Matrix homeserver, create a bot user, an **unencrypted** room, invite the bot and join it.
    Note the bot's access token and the room ID (`!abc123:example.org`).
-3. Add this to `ASF.json`:
+3. Create `config/plugins/ASFNotifier.json` (the `config` folder of ASF, with a `plugins` folder inside it) with:
 
    ```json
    {
-     "ASFNotifier": {
+     "formatVersion": 1,
+     "global": {
        "Matrix": {
          "HomeserverUrl": "https://matrix.example.org",
          "RoomId": "!abc123:example.org"
@@ -77,7 +78,7 @@ using ASF's own config files.
    }
    ```
 
-4. Put the token in the environment of the ASF process (not in `ASF.json`):
+4. Put the token in the environment of the ASF process (not in the file):
 
    ```sh
    ASF_NOTIFIER_MATRIX_ACCESS_TOKEN=<token>
@@ -131,27 +132,19 @@ plugins are loaded; that is expected.
 
 ## Configuration
 
-The plugin reads one object, `ASFNotifier`, from `ASF.json` (global) and, optionally, from
-`config/<bot>.json` (per bot). With no `ASFNotifier` block the plugin logs one line and stays idle.
-
-### Settings file: `config/plugins/ASFNotifier.json`
-
-Since 1.2.0.0 the settings can live in one file instead. The file is optional; the keys below are the same.
-
-The plugin embeds its JSON Schema, `config.schema.json`, so a settings editor such as
-[ASF-PluginConfig](https://github.com/easly1989/ASF-PluginConfig) can show it as ready-made forms for the global
-settings and for each bot, with the Matrix access token kept on the server. Open
-`http://<asf-host>:1242/plugin-config/`, or "Plugin settings" under Configuration in ASF's web interface.
-
-<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-global.png?raw=true" alt="ASF-Notifier's global settings as a form in ASF-PluginConfig: Enabled, the Matrix group with a stored access token, and the Events group" width="360">
-<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-bot.png?raw=true" alt="The settings of one bot, where each event can be left unset to inherit the global value" width="360">
+All the plugin's settings live in one file, `config/plugins/ASFNotifier.json`, with or without
+[ASF-PluginConfig](https://github.com/easly1989/ASF-PluginConfig) installed. Nothing is read from `ASF.json` or from
+`config/<bot>.json`: an `ASFNotifier` key left in either is ignored, and the plugin logs a warning that names the key
+(never a value). Without the file, or without a `global` part in it, the plugin logs one line and stays idle.
 
 ```json
 {
   "formatVersion": 1,
   "global": {
+    "Enabled": true,
     "Matrix": { "HomeserverUrl": "https://matrix.example.org", "RoomId": "!abc123:example.org" },
-    "Events": { "FarmingFinished": false }
+    "DisconnectedNotifyAfterMinutes": 5,
+    "Events": { "BotStopped": true, "FarmingFinished": false }
   },
   "bots": {
     "bot1": { "Enabled": true, "Events": { "BotStopped": true } }
@@ -159,42 +152,34 @@ settings and for each bot, with the Matrix access token kept on the server. Open
 }
 ```
 
-- `global` replaces the `ASFNotifier` key of `ASF.json`; `bots.<name>` replaces the `ASFNotifier`
-  key of `config/<name>.json`. A scope with a value in the file wins whole: the legacy key of that scope
-  is not merged in, and the plugin logs a warning that it is ignored. A scope the file does not have
-  still reads the legacy key.
-- A missing or empty file is silently skipped. An unreadable file, bad JSON or a `formatVersion` other
-  than `1` logs an error (never a value) and falls back to the legacy keys.
+- `global` holds the settings of the plugin, `bots.<name>` the settings of one bot. A bot the file does not list
+  inherits the global settings.
+- An unreadable file, bad JSON or a `formatVersion` other than `1` logs an error (never a value) and the plugin has
+  no settings. A missing or empty file is silent.
 - The file is read when ASF starts (`global`) and when a bot loads (`bots`), so a change needs an ASF restart.
 - The token and the command users stay in the environment ([below](#access-token), [commands](#commands-from-the-room)).
-  `Matrix.AccessToken` is accepted in the file, but the environment variable wins, and the file is
-  plain text; unlike `ASF.json` it is not served by ASF's IPC.
+  `Matrix.AccessToken` is accepted in the file, but the environment variable wins, and the file is plain text; unlike
+  `ASF.json` it is not served by ASF's IPC.
 
-### Global: `ASF.json`
+ASF-PluginConfig can show the same file as ready-made forms for the global settings and for each bot, with the Matrix
+access token kept on the server. Open `http://<asf-host>:1242/plugin-config/`, or "Plugin settings" under
+Configuration in ASF's web interface. Saving writes the same file.
 
-```json
-{
-  "ASFNotifier": {
-    "Enabled": true,
-    "Matrix": {
-      "HomeserverUrl": "https://matrix.example.org",
-      "RoomId": "!abc123:example.org"
-    },
-    "DisconnectedNotifyAfterMinutes": 5,
-    "Events": {
-      "BotStopped": true,
-      "FarmingFinished": false
-    }
-  }
-}
-```
+<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-global.png?raw=true" alt="ASF-Notifier's global settings as a form in ASF-PluginConfig: Enabled, the Matrix group with a stored access token, and the Events group" width="360">
+<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-bot.png?raw=true" alt="The settings of one bot, where each event can be left unset to inherit the global value" width="360">
+
+Moving from 1.x or 2.0, where the settings were an `ASFNotifier` key in `ASF.json`? Put that object under `global` in the
+new file (and each bot's under `bots.<name>`), then delete the old keys. A token still in `ASF.json` is served by
+`GET /Api/ASF`; move it to the environment variable.
+
+### Global settings (`global`)
 
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `Enabled` | bool | `true` | `false` turns every notification off; the plugin still loads. |
 | `Matrix.HomeserverUrl` | string | none, required | `http` or `https` base URL, no credentials, query or fragment. A trailing slash is ignored. `http://` logs a warning, because the token then travels unencrypted. |
 | `Matrix.RoomId` | string | none, required | A room ID starting with `!`. Aliases are rejected. |
-| `Matrix.AccessToken` | string | none | Works, but is exposed through ASF's IPC. Use the environment variable instead ([below](#access-token)). |
+| `Matrix.AccessToken` | string | none | Works, but is stored in plain text. Use the environment variable instead ([below](#access-token)). |
 | `Matrix.CommandRoomId` | string | `RoomId` | Only for [commands from the room](#commands-from-the-room): the room they are read in. A value not starting with `!` logs an error and keeps commands off; notifications still work. |
 | `DisconnectedNotifyAfterMinutes` | int, 1 to 1440 | `5` | How long a bot stays disconnected before `BotDisconnected` is sent. Out of range logs a warning and uses `5`. |
 | `Events.<Event>` | bool | per the [event table](#events) | Overrides the default for one event. Unknown names and non-boolean values log a warning and are ignored. |
@@ -203,18 +188,20 @@ A wrong type for `Enabled` logs a warning and keeps `true`. If `HomeserverUrl`, 
 token is missing or invalid, the plugin logs one error naming the key (never its value), stays
 idle, and ASF keeps running.
 
-### Per bot: `config/bot1.json`
+### Per bot (`bots.<name>`)
 
 Optional. A bot without this block inherits the global settings.
 
 ```json
 {
-  "SteamLogin": "...",
-  "ASFNotifier": {
-    "Enabled": true,
-    "Events": {
-      "FarmingFinished": false,
-      "BotStopped": true
+  "formatVersion": 1,
+  "bots": {
+    "bot1": {
+      "Enabled": true,
+      "Events": {
+        "FarmingFinished": false,
+        "BotStopped": true
+      }
     }
   }
 }
@@ -229,13 +216,12 @@ Optional. A bot without this block inherits the global settings.
   built-in default.
 - `AsfUpdated` is not a per-bot event: it is ignored in a bot config, with a warning. Unknown keys
   log a warning too. The room is global; there is no per-bot room.
-- ASF reads the per-bot block again whenever the bot config changes, so an edit applies on bot
-  config reload, with no ASF restart.
+- The per-bot block is read when the bot loads, so an edit needs an ASF restart.
 - A bot that turns `BotDisconnected` off gets no `BotReconnected` either.
 
 ### Access token
 
-Set the token in the environment, not in `ASF.json`:
+Set the token in the environment, not in the file:
 
 ```sh
 ASF_NOTIFIER_MATRIX_ACCESS_TOKEN=<token>
@@ -261,8 +247,8 @@ services:
 > **Warning: IPC exposure.** ASF's IPC returns every `ASF.json` key, including unknown ones.
 > A token placed in `ASF.json` is served verbatim by `GET /Api/ASF` and shown in ASF-ui to anyone
 > who can reach IPC: without an `IPCPassword`, that is any local process (loopback is always allowed)
-> plus every address in `KnownNetworks`. If the token comes from `ASF.json` the plugin logs a warning at start. If you move it to the environment,
-> delete it from `ASF.json`: it is then ignored but still served.
+> plus every address in `KnownNetworks`. The plugin does not read `ASF.json`, so a token there is useless:
+> delete it. The settings file is not served by IPC.
 
 ## Check that it works
 
@@ -395,12 +381,12 @@ room, and ASF's answer comes back as a reply to the command. For example (exampl
    - **`Owner` cannot be granted from Matrix.** An `Owner` entry is refused at start with an error,
      and so is a malformed one; the other entries still apply.
    - Empty or unset: commands from Matrix stay off.
-   - It is an environment variable, not an `ASF.json` key, because ASF's IPC serves `ASF.json`
-     verbatim (see [Access token](#access-token)). In Docker Compose add
+   - It is an environment variable, not a key of the settings file, so it stays out of any file
+     (see [Access token](#access-token)). In Docker Compose add
      `- ASF_NOTIFIER_COMMAND_USERS=${ASF_NOTIFIER_COMMAND_USERS}` to `environment:` and put the value
      in `.env`.
 2. Optional: to read commands in another room than the notifications, set `Matrix.CommandRoomId` in
-   `ASF.json`. That room must be unencrypted too, and the bot user must be joined to it.
+   `global` of the settings file. That room must be unencrypted too, and the bot user must be joined to it.
 3. Restart ASF. The log lists the allowed users and says `Reading ASF commands from Matrix room ...`.
 
 ### Writing a command
@@ -479,22 +465,22 @@ room, and ASF's answer comes back as a reply to the command. For example (exampl
 ## Other ASF bots
 
 You do not install anything per bot. The plugin is loaded once by ASF and watches **every bot** the
-instance runs, including bots you add later. All of them post to the **one room** set in `ASF.json`;
+instance runs, including bots you add later. All of them post to the **one room** set in the settings file;
 each message starts with the bot's name (its config file name), so you can tell them apart.
 
 So for "all my bots", the [Quick start](#quick-start) is already the whole setup. To choose per bot,
-add an `ASFNotifier` block to that bot's `config/<bot>.json` (see [Per bot](#per-bot-configbot1json)):
+add that bot under `bots` in the settings file (see [Per bot](#per-bot-botsname)):
 
 - Silence one bot, keep the rest:
 
   ```json
-  { "ASFNotifier": { "Enabled": false } }
+  { "formatVersion": 1, "bots": { "bot2": { "Enabled": false } } }
   ```
 
 - Change which events one bot reports (here `bot2` also reports manual stops and mutes farming):
 
   ```json
-  { "ASFNotifier": { "Events": { "BotStopped": true, "FarmingFinished": false } } }
+  { "formatVersion": 1, "bots": { "bot2": { "Events": { "BotStopped": true, "FarmingFinished": false } } } }
   ```
 
 - Notify only some bots: set the event defaults you do not want to `false` in the global `Events`
@@ -576,7 +562,7 @@ The smallest shape that would work:
    `SendResult`: success is `Sent`, rate limiting is `RetryAfter`, network errors are `Transient`, a bad
    credential or a rejected message is `Dropped`).
 2. **Add a settings section** (for example `Discord.WebhookUrl`) next to `Matrix` in `NotifierSettings`,
-   with the secret read from an environment variable, never required in `ASF.json`.
+   with the secret read from an environment variable, never required in a file.
 3. **Construct it in `OnASFInit`** and give it **its own `SendQueue`**, next to the Matrix one, and
    enqueue each accepted notification to every queue. A single shared queue with a combined channel
    would let a slow or failing service hold up the others, and the retry state (transaction ID,
@@ -682,7 +668,8 @@ Release notes are on the [Releases](https://github.com/easly1989/ASF-Notifier/re
 
 | Symptom | Cause and fix |
 |---|---|
-| Log: `ASFNotifier is not configured in ASF.json, the plugin stays idle` | No `ASFNotifier` object in `ASF.json`. Add it ([above](#global-asfjson)). |
+| Log: `No global settings in config/plugins/ASFNotifier.json, the plugin stays idle` | The file is missing or has no `global` part. Create it ([above](#configuration)). |
+| Warning: `ASF.json has an ASFNotifier key; it is ignored` | The settings moved to the file. Put the key's content under `global` there and delete the key. |
 | Log: `ASFNotifier stays idle: missing ...` or `invalid ...` | The error names the key: `Matrix.HomeserverUrl`, `Matrix.RoomId`, or the token (`Matrix.AccessToken` or the environment variable). A room alias, a URL with credentials or a token with whitespace is invalid. `!notifytest` shows the same reason. |
 | Log: `Matrix rejected the credentials or permissions (401 ...)` or `(403 ...)` | The plugin is **degraded**. 401: the token is wrong or revoked, so make a new one. 403: the bot user is not joined to the room, or may not post (the log names the room ID). While degraded, notifications are dropped and one send is tried every 10 minutes; a success restores delivery. `!notifytest` always tries. |
 | `429 M_LIMIT_EXCEEDED` | The homeserver rate-limits the bot user. The plugin waits the time the server asks (at most 60 s) and retries the same message. If it repeats, ask the admin to relax the limit for that user. |

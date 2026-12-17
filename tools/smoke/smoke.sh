@@ -67,8 +67,15 @@ cat > "$work/config/ASF.json" <<EOF
 	"Headless": true,
 	"IPC": true,
 	"UpdateChannel": 0,
-	"UpdatePeriod": 0,
-	"ASFNotifier": {
+	"UpdatePeriod": 0
+}
+EOF
+
+mkdir -p "$work/config/plugins"
+cat > "$work/config/plugins/ASFNotifier.json" <<EOF
+{
+	"formatVersion": 1,
+	"global": {
 		"Matrix": {
 			"HomeserverUrl": "http://127.0.0.1:${matrix_port}",
 			"RoomId": "!smoke:localhost"

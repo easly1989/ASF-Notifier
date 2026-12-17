@@ -500,6 +500,9 @@ Out of v1: card drops.
 
 ## 7. Configuration
 
+> Since 2.1 the settings are read only from `config/plugins/ASFNotifier.json` (see 7.2.1 and the README). The `ASF.json` and
+> bot-config keys described in 7.1 and 7.2 are no longer read; they are ignored with a warning.
+
 ### 7.1 Global keys in `ASF.json`
 
 ASF passes unknown top-level `ASF.json` keys to `OnASFInit`. The plugin reads one object key,

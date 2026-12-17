@@ -29,16 +29,16 @@ internal sealed class NotifierSettings {
 	private static NotifierSettings Idle(string reason, bool enabled = true) => new() { Enabled = enabled, NotConfiguredReason = reason };
 
 	// Never put a config value, the token above all, into a log line: only key names
-	// fromFile: the block is the global value of config/plugins/ASFNotifier.json, not the legacy key of ASF.json
-	internal static NotifierSettings Parse(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties, string? environmentToken, INotifierLog log, bool fromFile = false) {
+	// The block is the global value of config/plugins/ASFNotifier.json
+	internal static NotifierSettings Parse(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties, string? environmentToken, INotifierLog log) {
 		ArgumentNullException.ThrowIfNull(log);
 
-		string source = fromFile ? SettingsFile.FileName : "ASF.json";
+		const string source = SettingsFile.FileName;
 
 		if ((additionalConfigProperties == null) || !additionalConfigProperties.TryGetValue(ConfigKey, out JsonElement block)) {
-			log.Info($"{ConfigKey} is not configured in {SettingsFile.FileName} or ASF.json, the plugin stays idle");
+			log.Info($"No global settings in config/plugins/{SettingsFile.FileName}, the plugin stays idle");
 
-			return Idle($"{ConfigKey} block not found in {SettingsFile.FileName} or ASF.json");
+			return Idle($"no global settings in config/plugins/{SettingsFile.FileName}");
 		}
 
 		if (block.ValueKind != JsonValueKind.Object) {
@@ -70,13 +70,6 @@ internal sealed class NotifierSettings {
 		}
 
 		bool environmentWins = !string.IsNullOrWhiteSpace(environmentToken);
-
-		// IPC serves ASF.json whatever the plugin does with it, so warn before any early return; the plugin file is not served
-		if (!fromFile && (jsonToken != null)) {
-			log.Warning(environmentWins
-				? "ASF.json still contains Matrix.AccessToken; it is ignored but still served by GET /Api/ASF; delete it"
-				: $"The Matrix access token in ASF.json is exposed through ASF's IPC (GET /Api/ASF and ASF-ui); move it to the environment variable {EnvironmentTokenVariable}");
-		}
 
 		if (!ReadBool(block, "Enabled", true, log)) {
 			log.Info($"{ConfigKey} is disabled in {source}, the plugin stays idle");
