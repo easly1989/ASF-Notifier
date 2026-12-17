@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.0.0
 
 - Breaking: ASF 6 is no longer supported. The plugin is built against ASF 7.0.0.12 and the .NET 11 SDK; its callbacks take the `CancellationToken` ASF 7 passes, and `!notifytest` access checks use `EBotUserAccess`.
+- Fixed: the embedded `config.schema.json` used `additionalProperties`, which ASF-PluginConfig does not accept, so the host ignored the schema and showed no form for this plugin. A test now checks every keyword of the schema against the list the host accepts.
+- The README opens with the plugin icon and shows the settings as the forms ASF-PluginConfig builds.
 
 ## 1.2.0.0
 
