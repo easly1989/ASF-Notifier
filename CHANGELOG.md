@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0.0
 
 - Breaking: the settings are read only from `config/plugins/ASFNotifier.json`, with or without ASF-PluginConfig installed. The `ASFNotifier` key of `ASF.json` and of the bot configs is no longer used as a fallback; one left there logs a warning and is ignored. Move its content under `global` (or `bots.<name>`) in the file. The README's configuration section and Quick start describe the file.
 
