@@ -1,4 +1,18 @@
-# ASF-Notifier
+<p align="center">
+  <img src="docs/icon.svg" alt="" width="96" height="96" />
+</p>
+
+<h1 align="center">ASF-Notifier</h1>
+
+<p align="center">
+  <b>Matrix notifications for ArchiSteamFarm: a bot stopped, a bot stayed offline, farming finished.</b>
+</p>
+
+<p align="center">
+  Made by <a href="https://easly1989.github.io/">Carlo Ruggiero</a> ·
+  <a href="https://easly1989.github.io/asf-plugins.html">More ASF plugins</a> ·
+  <a href="https://easly1989.github.io/donate.html">Support the work</a>
+</p>
 
 <p align="center">
   <a href="https://easly1989.github.io/"><img src="https://img.shields.io/badge/Website-easly1989.github.io-2457D6" alt="Website" /></a>
@@ -122,9 +136,15 @@ The plugin reads one object, `ASFNotifier`, from `ASF.json` (global) and, option
 
 ### Settings file: `config/plugins/ASFNotifier.json`
 
-Since 1.2.0.0 the settings can live in one file instead, which a settings editor such as
-[ASF-PluginConfig](https://github.com/easly1989/ASF-PluginConfig) can show as a form (the plugin embeds
-its JSON Schema, `config.schema.json`). The file is optional; the keys below are the same.
+Since 1.2.0.0 the settings can live in one file instead. The file is optional; the keys below are the same.
+
+The plugin embeds its JSON Schema, `config.schema.json`, so a settings editor such as
+[ASF-PluginConfig](https://github.com/easly1989/ASF-PluginConfig) can show it as ready-made forms for the global
+settings and for each bot, with the Matrix access token kept on the server. Open
+`http://<asf-host>:1242/plugin-config/`, or "Plugin settings" under Configuration in ASF's web interface.
+
+<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-global.png?raw=true" alt="ASF-Notifier's global settings as a form in ASF-PluginConfig: Enabled, the Matrix group with a stored access token, and the Events group" width="360">
+<img src="https://github.com/easly1989/ASF-Notifier/blob/eee023486a67dee35aab0ac8b5ebe8af0969d8cb/41/settings-form-bot.png?raw=true" alt="The settings of one bot, where each event can be left unset to inherit the global value" width="360">
 
 ```json
 {
