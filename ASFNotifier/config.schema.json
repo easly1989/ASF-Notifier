@@ -65,8 +65,7 @@
 					"FarmingStopped": { "type": "boolean", "title": "FarmingStopped", "description": "Farming stopped." },
 					"AsfUpdated": { "type": "boolean", "title": "AsfUpdated", "description": "ASF was updated." },
 					"AsfError": { "type": "boolean", "title": "AsfError", "description": "ASF or a bot logged an error." }
-				},
-				"additionalProperties": false
+				}
 			}
 		}
 	},
@@ -92,8 +91,7 @@
 					"FarmingStarted": { "type": "boolean", "title": "FarmingStarted", "description": "Farming started on this bot." },
 					"FarmingStopped": { "type": "boolean", "title": "FarmingStopped", "description": "Farming stopped on this bot." },
 					"AsfError": { "type": "boolean", "title": "AsfError", "description": "This bot logged an error." }
-				},
-				"additionalProperties": false
+				}
 			}
 		}
 	}

@@ -238,4 +238,30 @@ internal sealed class SettingsFileTests {
 			Assert.IsFalse(property.Value.TryGetProperty("default", out _), property.Name);
 		}
 	}
+
+	// ASF-PluginConfig ignores a whole schema that uses a keyword it does not know (host README, "the schema contract")
+	private static readonly string[] HostKeywords = ["type", "title", "description", "default", "enum", "minimum", "maximum", "format", "writeOnly", "properties", "required", "items"];
+
+	[TestMethod]
+	internal void SchemaUsesOnlyKeywordsTheHostKnows() {
+		using Stream stream = typeof(NotifierSettings).Assembly.GetManifestResourceStream("ASFNotifier.config.schema.json") ?? throw new InvalidOperationException("Schema resource not embedded");
+		using JsonDocument schema = JsonDocument.Parse(stream);
+		JsonElement root = schema.RootElement;
+
+		foreach (string part in (string[]) ["global", "bot"]) {
+			CheckKeywords(root.GetProperty(part), part);
+		}
+	}
+
+	private static void CheckKeywords(JsonElement node, string path) {
+		foreach (JsonProperty keyword in node.EnumerateObject()) {
+			CollectionAssert.Contains(HostKeywords, keyword.Name, $"{path}: unsupported keyword '{keyword.Name}'");
+
+			if (keyword.Name == "properties") {
+				foreach (JsonProperty child in keyword.Value.EnumerateObject()) {
+					CheckKeywords(child.Value, $"{path}.{child.Name}");
+				}
+			}
+		}
+	}
 }
