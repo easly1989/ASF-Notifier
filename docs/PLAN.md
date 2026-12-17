@@ -42,7 +42,7 @@ now folded into #2) and runs right after #2.
 ## Ticket conventions
 
 - One PR per ticket, test-first, with `dotnet test` green in CI.
-- Each ticket's manual check runs against a real ASF 6.3.10.6 with a test bot (a throwaway
+- Each ticket's manual check runs against a real ASF 7.0.0.12 with a test bot (a throwaway
   Steam account) and a test Matrix room, and the PR records the result. No real tokens, room
   IDs, hostnames or account names in PRs.
 - If a ticket finds ASF behaving differently from `docs/SPEC.md`, the PR updates the spec.

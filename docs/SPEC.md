@@ -1,7 +1,7 @@
 # ASF-Notifier: specification
 
 Status: approved design (2026-10-27), revised after review; facts verified against ASF
-`6.3.10.6`. Build order: `docs/PLAN.md` and the GitHub issues it links.
+`7.0.0.12`. Build order: `docs/PLAN.md` and the GitHub issues it links.
 
 ## 1. Goals and non-goals
 
@@ -31,9 +31,9 @@ Status: approved design (2026-10-27), revised after review; facts verified again
 
 | Item | Value | Source |
 |---|---|---|
-| ASF | `6.3.10.6` (stable, 2026-10-14) | GitHub release `JustArchiNET/ArchiSteamFarm@6.3.10.6`, tag commit `c156c7b` |
-| Target framework | `net10.0` | ASF `Directory.Build.props` at the tag (`<TargetFramework>net10.0</TargetFramework>`) |
-| SDK | .NET 10 | Template CI uses `DOTNET_SDK_VERSION: 10.0` |
+| ASF | `7.0.0.12` | GitHub release `JustArchiNET/ArchiSteamFarm@7.0.0.12`, tag commit `8591054` |
+| Target framework | `net11.0` | ASF `Directory.Build.props` at the tag (`<TargetFramework>net11.0</TargetFramework>`) |
+| SDK | .NET 11 | CI uses `DOTNET_SDK_VERSION: 11.0` |
 | Test framework | MSTest (`MSTest` 4.4.1 from ASF's central packages) | `ArchiSteamFarm.Tests.csproj` at the tag; the plugin template has no tests |
 | Analyzers | ASF's: `AnalysisMode` `AllEnabledByDefault`, `Nullable` enabled, `TreatWarningsAsErrors` in Release | ASF `Directory.Build.props`, inherited through the import |
 | Primary deployment | The ASF Docker image (`docker` variant) | |
@@ -41,9 +41,9 @@ Status: approved design (2026-10-27), revised after review; facts verified again
 The repository mirrors `JustArchiNET/ASF-PluginTemplate`: ASF as a git submodule pinned to the
 release tag, `Directory.Build.props` and `Directory.Packages.props` importing ASF's, the plugin
 project referencing `ArchiSteamFarm.csproj` with `ExcludeAssets="all" Private="false"`. The
-template's submodule already points at commit `c156c7b` (= `6.3.10.6`).
+template's submodule already points at commit `8591054` (= `7.0.0.12`).
 
-## 3. Verified facts about ASF 6.3.10.6 that shape the design
+## 3. Verified facts about ASF that shape the design (checked on 6.3.10.6; the 7.0.0.12 port changed callback signatures, not these facts)
 
 1. **Hooks used.** `IPlugin` (`Name`, `Version`, `OnLoaded`), `IASF.OnASFInit(additionalConfigProperties)`,
    `IBot.OnBotInit/OnBotDestroy(bot)`, `IBotModules.OnBotInitModules(bot, additionalConfigProperties)`,
@@ -78,7 +78,7 @@ template's submodule already points at commit `c156c7b` (= `6.3.10.6`).
    (section 5.5). This concerns ASF's own update only: plugin updates still work in Docker
    (`ASF.Update` calls `PluginsCore.UpdatePlugins` when ASF itself was not updated), and the image's
    `--no-restart` makes ASF exit after one, so the container needs a restart policy.
-7. **No plugin shutdown hook.** No interface in 6.3.10.6 announces ASF shutdown. ASF exits
+7. **No plugin shutdown hook.** No plugin interface in 7.0.0.12 announces ASF shutdown. ASF exits
    through `Environment.Exit`, which runs `AppDomain.CurrentDomain.ProcessExit` handlers. The
    plugin flushes there (section 10.1) and learns of a signal-driven shutdown earlier through
    `PosixSignalRegistration` (SIGTERM, SIGINT) and `Console.CancelKeyPress` (section 5.3).
@@ -810,7 +810,7 @@ returns at once.
   including a configuration reload and a `final` rule. The tap takes the `LogFactory`; the
   plugin passes `LogManager.LogFactory`.
 - **What is not unit-tested:** the thin ASF adapter and the signal registration. They are
-  verified by hand against a real ASF 6.3.10.6 with a test bot and a test Matrix room; each
+  verified by hand against a real ASF 7.0.0.12 with a test bot and a test Matrix room; each
   ticket lists the manual check.
 - **Shape rule:** ASF is referenced with `ExcludeAssets="all" Private="false"`; keeping ASF
   types out of the core keeps ASF out of the test host.
@@ -820,7 +820,7 @@ returns at once.
 Based on the template's workflows, trimmed:
 
 - `ci.yml`: on push, pull request and manual run; `ubuntu-latest`, `Release` only; checkout
-  with `submodules: recursive`, setup .NET 10, `dotnet build -c Release` (analyzers as errors),
+  with `submodules: recursive`, setup .NET 11, `dotnet build -c Release` (analyzers as errors),
   then `dotnet test ASFNotifier.Tests -c Release`.
 - `publish.yml`: on `ubuntu-latest` only, `dotnet publish ASFNotifier -c Release -o
   out/plugin/ASFNotifier`, zip the folder's contents as `ASFNotifier.zip`, upload one artifact
