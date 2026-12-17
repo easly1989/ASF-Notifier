@@ -214,7 +214,7 @@ Optional. A bot without this block inherits the global settings.
 
 - Precedence, first match wins: global `Enabled`, bot `Enabled`, bot `Events`, global `Events`,
   built-in default.
-- `AsfUpdated` is not a per-bot event: it is ignored in a bot config, with a warning. Unknown keys
+- `AsfUpdated` is not a per-bot event: it is ignored in a `bots.<name>` block, with a warning. Unknown keys
   log a warning too. The room is global; there is no per-bot room.
 - The per-bot block is read when the bot loads, so an edit needs an ASF restart.
 - A bot that turns `BotDisconnected` off gets no `BotReconnected` either.

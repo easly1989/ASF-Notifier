@@ -568,13 +568,13 @@ Since 1.2.0.0 the same blocks may live in the settings file of the ASF-PluginCon
 standard (v1): `{ "formatVersion": 1, "global": { … }, "bots": { "<bot>": { … } } }`. `global` has
 the shape of 7.1 and each `bots.<bot>` the shape of 7.2, without the outer `ASFNotifier` key.
 
-- Resolution is per scope. A scope with a value in the file replaces the legacy `ASFNotifier` key of
-  `ASF.json` or of that bot's config whole, with no merge; if the legacy key exists it is ignored and
-  one warning says so (a leftover token there is still served by IPC). A scope the file lacks keeps
-  the legacy key.
+- Since 2.1 the file is the only source. The legacy `ASFNotifier` key of `ASF.json` or of a bot's
+  config is never read; if it exists it is ignored and one warning names it (a leftover token there is
+  still served by IPC). A scope the file lacks has no settings: the global scope idles the plugin, a bot
+  inherits the global settings.
 - A missing or empty file is skipped silently. A UTF-8 byte order mark is accepted. Bad JSON, an
   unreadable file or a missing or different `formatVersion` logs one error, with no value in it, and
-  falls back to the legacy keys.
+  the plugin has no settings.
 - It is read in `OnASFInit` and `OnBotInitModules`, as before; a change needs an ASF restart
   (`reload: restart`). The plugin shares no assembly with the host.
 - The JSON Schema is embedded as `ASFNotifier.config.schema.json` (`configKey: ASFNotifier`,
@@ -589,8 +589,8 @@ the shape of 7.1 and each `bots.<bot>` the shape of 7.2, without the outer `ASFN
 `ASF_NOTIFIER_MATRIX_ACCESS_TOKEN`, when set and non-empty, wins over
 `Matrix.AccessToken`. In Docker it goes in the stack's `.env` file and reaches the ASF
 container through the compose `environment:` list. The plugin logs which source it used
-("token from environment" / "token from ASF.json"), never the value. A token from `ASF.json`
-also logs the IPC exposure warning from section 11.
+("token from environment" / "token from ASFNotifier.json"), never the value. Since 2.1 the plugin
+never reads `ASF.json`, so no IPC exposure warning is logged for a token from the file.
 
 ### 7.4 Command users from the environment
 
@@ -774,9 +774,8 @@ returns at once.
   `IPCPassword` serves it without credentials to every address in `KnownNetworks`.
   - Decision: the environment variable is the documented way to provide the token, and it is
     available from the first end-to-end ticket (#2), so the token never has to sit in
-    `ASF.json`. When the token does come from `ASF.json`, the plugin logs a startup
-    **warning** that it is exposed through ASF's IPC and should move to
-    `ASF_NOTIFIER_MATRIX_ACCESS_TOKEN`.
+    `ASF.json`. Since 2.1 the plugin reads no token from `ASF.json`; a key left there is ignored and
+    logs a warning that names the key.
   - Redaction is rejected. The only handle is the dictionary ASF passes to `OnASFInit`, which
     is ASF's live internal `AdditionalProperties`; removing the key from it needs a downcast
     and makes the next config save through IPC (`POST /Api/ASF` merges from that dictionary)

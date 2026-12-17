@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace ASFNotifier;
 
-// The ASFNotifier object of one config/<bot>.json (spec section 7.2); the room stays global
+// The bots.<name> object of config/plugins/ASFNotifier.json (spec section 7.2); the room stays global
 internal sealed class BotSettings {
 	private const string ConfigKey = "ASFNotifier";
 
