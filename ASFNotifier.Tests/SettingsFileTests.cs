@@ -42,26 +42,24 @@ internal sealed class SettingsFileTests {
 	}
 
 	[TestMethod]
-	internal void MissingFileUsesLegacySilently() {
+	internal void MissingFileGivesNothingSilently() {
 		FakeLog log = new();
-		Dictionary<string, JsonElement> legacy = Legacy();
 
-		IReadOnlyDictionary<string, JsonElement>? result = SettingsFile.Resolve(Path.Combine(Path.GetTempPath(), "asfnotifier-missing", "ASFNotifier.json"), legacy, null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = SettingsFile.Resolve(Path.Combine(Path.GetTempPath(), "asfnotifier-missing", "ASFNotifier.json"), null, null, log, out bool fromFile);
 
 		Assert.IsFalse(fromFile);
-		Assert.AreSame(legacy, result);
+		Assert.IsNull(result);
 		Assert.IsEmpty(log.All.ToList());
 	}
 
 	[TestMethod]
-	internal void EmptyFileUsesLegacy() {
+	internal void EmptyFileGivesNothing() {
 		FakeLog log = new();
-		Dictionary<string, JsonElement> legacy = Legacy();
 
-		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(""), legacy, null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(""), null, null, log, out bool fromFile);
 
 		Assert.IsFalse(fromFile);
-		Assert.AreSame(legacy, result);
+		Assert.IsNull(result);
 		Assert.IsEmpty(log.Errors);
 	}
 
@@ -70,7 +68,7 @@ internal sealed class SettingsFileTests {
 		FakeLog log = new();
 		byte[] json = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(FileJson())];
 
-		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(json), Legacy(), null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(json), null, null, log, out bool fromFile);
 
 		Assert.IsTrue(fromFile);
 		Assert.AreEqual("https://file.example.org", Homeserver(result));
@@ -82,32 +80,30 @@ internal sealed class SettingsFileTests {
 	[DataRow("{\"global\": {}}")]
 	[DataRow("{\"formatVersion\": \"1\", \"global\": {}}")]
 	[DataRow("[1]")]
-	internal void UnknownFormatVersionLogsAndFallsBack(string content) {
+	internal void UnknownFormatVersionLogsAndGivesNothing(string content) {
 		FakeLog log = new();
-		Dictionary<string, JsonElement> legacy = Legacy();
 
-		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(content), legacy, null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(content), null, null, log, out bool fromFile);
 
 		Assert.IsFalse(fromFile);
-		Assert.AreSame(legacy, result);
+		Assert.IsNull(result);
 		Assert.HasCount(1, log.Errors);
 	}
 
 	[TestMethod]
-	internal void BadJsonLogsAndFallsBackWithoutLeakingContent() {
+	internal void BadJsonLogsAndGivesNothingWithoutLeakingContent() {
 		FakeLog log = new();
-		Dictionary<string, JsonElement> legacy = Legacy();
 
-		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp("{\"formatVersion\": 1, \"global\": {\"Matrix\": {\"AccessToken\": \"" + FileSecret + "\" oops"), legacy, null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp("{\"formatVersion\": 1, \"global\": {\"Matrix\": {\"AccessToken\": \"" + FileSecret + "\" oops"), null, null, log, out bool fromFile);
 
 		Assert.IsFalse(fromFile);
-		Assert.AreSame(legacy, result);
+		Assert.IsNull(result);
 		Assert.HasCount(1, log.Errors);
 		Assert.DoesNotContain(FileSecret, string.Join('\n', log.All), StringComparison.Ordinal);
 	}
 
 	[TestMethod]
-	internal void GlobalScopeReplacesLegacyKeyWholeAndKeepsOtherKeys() {
+	internal void GlobalScopeIsTheOnlySourceAndOtherAsfKeysAreDropped() {
 		FakeLog log = new();
 
 		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(FileJson()), Legacy(), null, log, out bool fromFile);
@@ -115,11 +111,7 @@ internal sealed class SettingsFileTests {
 		Assert.IsTrue(fromFile);
 		Assert.IsNotNull(result);
 		Assert.AreEqual("https://file.example.org", Homeserver(result));
-
-		// Whole replacement: the legacy token is gone
-		Assert.IsFalse(result["ASFNotifier"].GetProperty("Matrix").TryGetProperty("AccessToken", out _));
-		Assert.AreEqual(1, result["Other"].GetInt32());
-		Assert.HasCount(1, log.Warnings);
+		Assert.HasCount(1, result);
 	}
 
 	[TestMethod]
@@ -128,9 +120,8 @@ internal sealed class SettingsFileTests {
 
 		try {
 			FakeLog log = new();
-			Dictionary<string, JsonElement> legacy = Legacy("{\"SteamLogin\": \"x\"}");
 
-			IReadOnlyDictionary<string, JsonElement>? result = SettingsFile.Resolve(path, legacy, "bot1", log, out bool fromFile);
+			IReadOnlyDictionary<string, JsonElement>? result = SettingsFile.Resolve(path, null, "bot1", log, out bool fromFile);
 
 			Assert.IsTrue(fromFile);
 			Assert.IsNotNull(result);
@@ -138,29 +129,28 @@ internal sealed class SettingsFileTests {
 			Assert.IsEmpty(log.Warnings);
 
 			// A bot the file does not list, and a bot scope never reads the global part
-			IReadOnlyDictionary<string, JsonElement>? other = SettingsFile.Resolve(path, legacy, "bot2", log, out bool otherFromFile);
+			IReadOnlyDictionary<string, JsonElement>? other = SettingsFile.Resolve(path, null, "bot2", log, out bool otherFromFile);
 
 			Assert.IsFalse(otherFromFile);
-			Assert.AreSame(legacy, other);
+			Assert.IsNull(other);
 		} finally {
 			Directory.Delete(Path.GetDirectoryName(path)!, true);
 		}
 	}
 
 	[TestMethod]
-	internal void MissingScopeFallsBackToLegacy() {
+	internal void MissingScopeGivesNothing() {
 		FakeLog log = new();
-		Dictionary<string, JsonElement> legacy = Legacy();
 
-		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp("{\"formatVersion\": 1}"), legacy, null, log, out bool fromFile);
+		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp("{\"formatVersion\": 1}"), null, null, log, out bool fromFile);
 
 		Assert.IsFalse(fromFile);
-		Assert.AreSame(legacy, result);
+		Assert.IsNull(result);
 		Assert.IsEmpty(log.All.ToList());
 	}
 
 	[TestMethod]
-	internal void FileWithoutLegacyKeyDoesNotWarn() {
+	internal void FileWithoutAsfJsonKeyDoesNotWarn() {
 		FakeLog log = new();
 
 		IReadOnlyDictionary<string, JsonElement>? result = Resolve(WriteTemp(FileJson()), null, null, log, out bool fromFile);
@@ -171,43 +161,36 @@ internal sealed class SettingsFileTests {
 	}
 
 	[TestMethod]
-	internal void IgnoredLegacyKeyWarnsWithoutSecretValues() {
+	internal void AsfJsonKeyIsIgnoredEvenWithoutAFileAndWarnsWithoutSecretValues() {
 		FakeLog log = new();
 
-		Resolve(WriteTemp(FileJson("{\"Matrix\": {\"AccessToken\": \"" + FileSecret + "\"}}")), Legacy(), null, log, out _);
+		IReadOnlyDictionary<string, JsonElement>? result = SettingsFile.Resolve(Path.Combine(Path.GetTempPath(), "asfnotifier-missing", "ASFNotifier.json"), Legacy(), null, log, out bool fromFile);
 
+		Assert.IsFalse(fromFile);
+		Assert.IsNull(result);
 		Assert.HasCount(1, log.Warnings);
 		Assert.Contains("ignored", log.Warnings[0], StringComparison.Ordinal);
-
-		string logged = string.Join('\n', log.All);
-		Assert.DoesNotContain(FileSecret, logged, StringComparison.Ordinal);
-		Assert.DoesNotContain(LegacySecret, logged, StringComparison.Ordinal);
+		Assert.DoesNotContain(LegacySecret, string.Join('\n', log.All), StringComparison.Ordinal);
 	}
 
 	[TestMethod]
-	internal void ParseFromFileDoesNotWarnAboutIpcExposure() {
+	internal void ParseOfTheFileDoesNotWarnAboutIpcExposure() {
 		FakeLog log = new();
 		Dictionary<string, JsonElement> properties = Legacy("{\"ASFNotifier\": {\"Matrix\": {\"HomeserverUrl\": \"" + TestData.Homeserver + "\", \"RoomId\": \"" + TestData.RoomId + "\", \"AccessToken\": \"" + FileSecret + "\"}}}");
 
-		NotifierSettings fromFile = NotifierSettings.Parse(properties, null, log, true);
+		NotifierSettings settings = NotifierSettings.Parse(properties, null, log);
 
-		Assert.IsTrue(fromFile.IsConfigured);
-		Assert.AreEqual(FileSecret, fromFile.AccessToken);
+		Assert.IsTrue(settings.IsConfigured);
+		Assert.AreEqual(FileSecret, settings.AccessToken);
 		Assert.IsEmpty(log.Warnings);
 		Assert.DoesNotContain(FileSecret, string.Join('\n', log.All), StringComparison.Ordinal);
-
-		// The same block read from ASF.json is served by IPC and still warns
-		FakeLog legacyLog = new();
-		NotifierSettings.Parse(properties, null, legacyLog);
-
-		Assert.HasCount(1, legacyLog.Warnings);
 	}
 
 	[TestMethod]
 	internal void EnvironmentTokenWinsOverFileToken() {
 		Dictionary<string, JsonElement> properties = Legacy("{\"ASFNotifier\": {\"Matrix\": {\"HomeserverUrl\": \"" + TestData.Homeserver + "\", \"RoomId\": \"" + TestData.RoomId + "\", \"AccessToken\": \"" + FileSecret + "\"}}}");
 
-		NotifierSettings settings = NotifierSettings.Parse(properties, TestData.Token, new FakeLog(), true);
+		NotifierSettings settings = NotifierSettings.Parse(properties, TestData.Token, new FakeLog());
 
 		Assert.AreEqual(TestData.Token, settings.AccessToken);
 	}

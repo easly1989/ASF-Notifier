@@ -255,39 +255,36 @@ internal sealed class NotifierSettingsTests {
 	}
 
 	[TestMethod]
-	internal void TokenFromJsonWarnsAboutIpc() {
+	internal void TokenFromTheFileIsUsedWithoutWarning() {
 		FakeLog log = new();
 
 		NotifierSettings settings = TestData.Settings($$$"""{"ASFNotifier": {"Matrix": {"HomeserverUrl": "{{{TestData.Homeserver}}}", "RoomId": "{{{TestData.RoomId}}}", "AccessToken": "{{{TestData.Token}}}"}} }""", null, log);
 
 		Assert.IsTrue(settings.IsConfigured);
 		Assert.AreEqual(TestData.Token, settings.AccessToken);
-		Assert.HasCount(1, log.Warnings);
-		StringAssert.Contains(log.Warnings[0], "IPC", StringComparison.Ordinal);
-		StringAssert.Contains(log.Warnings[0], "ASF_NOTIFIER_MATRIX_ACCESS_TOKEN", StringComparison.Ordinal);
-		Assert.IsTrue(log.Infos.Any(static line => line.Contains("ASF.json", StringComparison.Ordinal)));
+		Assert.IsEmpty(log.Warnings);
+		Assert.IsTrue(log.Infos.Any(static line => line.Contains("ASFNotifier.json", StringComparison.Ordinal)));
 		Assert.IsFalse(Leaks(log, TestData.Token));
 	}
 
 	[TestMethod]
-	internal void EnvironmentAndJsonTokenBothSetWarnsOnceWithIgnoredWording() {
+	internal void EnvironmentTokenWinsOverTheFileToken() {
 		FakeLog log = new();
 
 		NotifierSettings settings = TestData.Settings("""{"ASFNotifier": {"Matrix": {"HomeserverUrl": "https://matrix.example.org", "RoomId": "!room:example.org", "AccessToken": "json-token"}}}""", "env-token", log);
 
 		Assert.AreEqual("env-token", settings.AccessToken);
-		Assert.HasCount(1, log.Warnings);
-		StringAssert.Contains(log.Warnings[0], "ignored but still served by GET /Api/ASF", StringComparison.Ordinal);
+		Assert.IsEmpty(log.Warnings);
 		Assert.IsFalse(Leaks(log, "json-token", "env-token"));
 	}
 
 	[TestMethod]
-	internal void JsonTokenWarnsEvenWhenDisabled() {
+	internal void DisabledSettingsNeverLogTheToken() {
 		FakeLog log = new();
 
 		TestData.Settings("""{"ASFNotifier": {"Enabled": false, "Matrix": {"AccessToken": "json-token"}}}""", null, log);
 
-		Assert.HasCount(1, log.Warnings);
+		Assert.IsEmpty(log.Warnings);
 		Assert.IsFalse(Leaks(log, "json-token"));
 	}
 
