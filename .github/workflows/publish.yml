@@ -89,6 +89,7 @@ jobs:
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         compression-level: 1
+        retention-days: 3
         if-no-files-found: error
         name: ${{ steps.plugin-name.outputs.info }}
         path: out/${{ steps.plugin-name.outputs.info }}.zip
@@ -150,6 +151,7 @@ jobs:
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         compression-level: 1
+        retention-days: 1
         if-no-files-found: error
         name: SHA512SUMS
         path: out/SHA512SUMS
@@ -159,6 +161,7 @@ jobs:
       if: ${{ env.GPG_PRIVATE_KEY != null }}
       with:
         compression-level: 1
+        retention-days: 1
         if-no-files-found: error
         name: SHA512SUMS.sign
         path: out/SHA512SUMS.sign
